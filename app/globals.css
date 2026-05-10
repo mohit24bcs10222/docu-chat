@@ -1,0 +1,54 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body {
+  height: 100%;
+  background: #fbf8f1;
+  color: #1a1a1a;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.serif {
+  font-family: "Source Serif 4", Georgia, "Times New Roman", serif;
+  letter-spacing: -0.01em;
+}
+
+.prose-chat p {
+  margin: 0.4rem 0;
+  line-height: 1.55;
+}
+.prose-chat ul,
+.prose-chat ol {
+  margin: 0.4rem 0 0.4rem 1.4rem;
+}
+.prose-chat code {
+  background: #f4ede0;
+  border: 1px solid #e8dec8;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.3rem;
+  font-size: 0.85em;
+}
+.prose-chat pre {
+  background: #f4ede0;
+  border: 1px solid #d8cdb4;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  font-size: 0.85em;
+}
+
+.dot-grid {
+  background-image: radial-gradient(circle, #d8cdb4 1px, transparent 1px);
+  background-size: 18px 18px;
+}
