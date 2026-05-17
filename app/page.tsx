@@ -11,10 +11,20 @@ type Source = {
   preview: string;
 };
 
+type RagMeta = {
+  originalQuery: string;
+  rewrittenQuery: string;
+  variants: string[];
+  retrieved: number;
+  kept: number;
+  dropped: number;
+};
+
 type Message = {
   role: "user" | "assistant";
   content: string;
   sources?: Source[];
+  rag?: RagMeta;
 };
 
 type DocumentInfo = {
@@ -87,7 +97,12 @@ export default function Home() {
       if (!res.ok) throw new Error(data.error ?? "Chat failed");
       setMessages((m) => [
         ...m,
-        { role: "assistant", content: data.answer, sources: data.sources },
+        {
+          role: "assistant",
+          content: data.answer,
+          sources: data.sources,
+          rag: data.rag,
+        },
       ]);
     } catch (err) {
       setMessages((m) => [
@@ -263,6 +278,9 @@ export default function Home() {
                         <ReactMarkdown>{m.content}</ReactMarkdown>
                       )}
                     </div>
+                    {m.role === "assistant" && m.rag && (
+                      <RagBadges rag={m.rag} />
+                    )}
                     {m.sources && m.sources.length > 0 && (
                       <details className="text-xs">
                         <summary className="cursor-pointer text-accent hover:text-accent/80 font-medium">
@@ -328,8 +346,42 @@ export default function Home() {
       </div>
 
       <footer className="text-center text-xs text-muted pb-8">
-        DocuChat · Next.js · LangChain · OpenAI · Qdrant
+        DocuChat · Next.js · LangChain · OpenAI · Qdrant · CRAG
       </footer>
     </main>
+  );
+}
+
+function RagBadges({ rag }: { rag: RagMeta }) {
+  const rewritten =
+    rag.rewrittenQuery &&
+    rag.originalQuery &&
+    rag.rewrittenQuery.trim().toLowerCase() !==
+      rag.originalQuery.trim().toLowerCase();
+
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+      {rewritten && (
+        <span
+          className="rounded-full bg-accent/10 border border-accent/30 text-accent px-2.5 py-0.5"
+          title={`Original: ${rag.originalQuery}`}
+        >
+          rewritten → &ldquo;{rag.rewrittenQuery}&rdquo;
+        </span>
+      )}
+      {rag.variants?.length > 0 && (
+        <span
+          className="rounded-full bg-cream border border-line text-muted px-2.5 py-0.5"
+          title={rag.variants.join(" · ")}
+        >
+          +{rag.variants.length} query variants
+        </span>
+      )}
+      {typeof rag.retrieved === "number" && (
+        <span className="rounded-full bg-sand border border-line text-ink px-2.5 py-0.5">
+          judge kept {rag.kept}/{rag.retrieved} chunks
+        </span>
+      )}
+    </div>
   );
 }

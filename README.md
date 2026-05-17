@@ -1,11 +1,13 @@
 # DocuChat
 
-Talk to any document. A retrieval-augmented chat app — drop in a PDF or text
+Talk to any document. A **Corrective-RAG** chat app — drop in a PDF or text
 file, and ask grounded questions cited straight from the source. Built as a
 NotebookLM-style learning project.
 
 ```
-upload → extract → chunk → embed → store → retrieve → generate
+upload → extract → chunk → embed → store
+                                      ↓
+query → rewrite → multi-query retrieve → dedupe → judge → generate
 ```
 
 Stack: **Next.js 16 (App Router)** · **LangChain** · **OpenAI** (embeddings +
@@ -21,8 +23,26 @@ chat) · **Qdrant** (vector store) · Tailwind.
 | Chunking   | `RecursiveCharacterTextSplitter` — `chunkSize=1200`, `chunkOverlap=200`       |
 | Embedding  | OpenAI `text-embedding-3-small` (1536-dim)                                    |
 | Storage    | Qdrant Cloud — one collection per uploaded document (`doc_<id>`)              |
-| Retrieval  | Cosine similarity, top-`k=4`                                                  |
+| Retrieval  | Multi-query (cleaned + 2 variants) · cosine similarity · top-`k=6` each       |
+| Correction | Dedupe by content prefix · LLM-as-judge drops `irrelevant` chunks             |
 | Generation | OpenAI `gpt-4o-mini`, `temperature=0.1`, strict context-only system prompt    |
+
+### Corrective RAG (CRAG)
+
+Retrieval is wrapped in a correction loop so the generator never sees noisy
+chunks:
+
+1. **Query rewriter** (`lib/queryRewriter.ts`) — `gpt-4o-mini` cleans typos and
+   produces two paraphrase variants with vocabulary closer to the document.
+2. **Multi-query retrieval** — top-`k=6` chunks per query, dedupe across.
+3. **LLM-as-judge** (`lib/judge.ts`) — every chunk graded `relevant` /
+   `ambiguous` / `irrelevant`. Irrelevant chunks are dropped.
+4. **Corrective fallback** — if nothing survives, the API replies
+   `"I couldn't find that in the document."` instead of hallucinating.
+5. **Capped context** — at most 8 chunks make it to the generator.
+
+The UI shows the CRAG telemetry as small chips under each answer: rewritten
+query, variant count, and how many chunks the judge kept.
 
 ### Why a recursive splitter?
 
